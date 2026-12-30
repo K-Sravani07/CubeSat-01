@@ -1,0 +1,13 @@
+:root {
+  font-family: Inter, 'Segoe UI', Arial, sans-serif;
+  color: #edf4ff;
+  background: #050b15;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body, #root { margin: 0; width: 100%; min-height: 100%; }
+button { font: inherit; }
+button:focus-visible { outline: 2px solid #51c9ff; outline-offset: 3px; }
