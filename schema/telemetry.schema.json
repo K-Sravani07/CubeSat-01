@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cubesat-dashboard.local/schema/telemetry.schema.json",
+  "title": "CubeSat Telemetry Packet",
+  "description": "Versioned JSON telemetry contract for the CubeSat Mission-Control Dashboard. Supports core telemetry measurements alongside explicitly flagged simulated optional subsystems.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "packet_id",
+    "satellite_id",
+    "timestamp",
+    "temperature_c",
+    "battery_percent",
+    "voltage_v",
+    "status",
+    "simulated"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semantic version of the telemetry contract (defaults to 1.0.0 when omitted)."
+    },
+    "packet_id": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonically increasing packet sequence identifier."
+    },
+    "satellite_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Unique spacecraft identifier (e.g., CUBESAT-01)."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "Canonical ISO 8601 UTC or offset timestamp. External uptime-based timestamps must be converted explicitly by an integration adapter without inventing measurement times."
+    },
+    "temperature_c": {
+      "type": "number",
+      "minimum": -150.0,
+      "maximum": 200.0,
+      "description": "Primary spacecraft temperature measurement in degrees Celsius."
+    },
+    "battery_percent": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 100.0,
+      "description": "Battery state-of-charge percentage (0 to 100)."
+    },
+    "voltage_v": {
+      "type": "number",
+      "minimum": 0.0,
+      "description": "Primary electrical power bus voltage in Volts (initial simulator operates in 0-5 V; schema remains extensible for higher-voltage hardware buses)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "NORMAL",
+        "WARNING",
+        "CRITICAL"
+      ],
+      "description": "Primary spacecraft health status: NORMAL, WARNING, or CRITICAL."
+    },
+    "dashboard_state": {
+      "type": "string",
+      "enum": [
+        "ONLINE",
+        "DEGRADED",
+        "SAFE_MODE",
+        "STALE",
+        "OFFLINE"
+      ],
+      "description": "Optional dashboard-specific operational or stream state, separate from primary spacecraft status."
+    },
+    "simulated": {
+      "type": "boolean",
+      "description": "True when core packet telemetry is simulated; false only for live hardware/ground-station measurements."
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional provenance metadata describing the telemetry producer.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["simulated", "hardware", "replay"]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "rate_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 100.0
+        },
+        "timestamp_origin": {
+          "type": "string",
+          "enum": ["wall_clock", "uptime_converted", "ground_station_rx"]
+        }
+      }
+    },
+    "attitude": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional 3-axis spacecraft attitude block. Must declare simulated provenance explicitly.",
+      "required": ["simulated", "roll_deg", "pitch_deg", "yaw_deg"],
+      "properties": {
+        "simulated": {
+          "type": "boolean",
+          "description": "Explicitly marks whether attitude values are simulated."
+        },
+        "roll_deg": {
+          "type": "number",
+          "minimum": -360.0,
+          "maximum": 360.0
+        },
+        "pitch_deg": {
+          "type": "number",
+          "minimum": -360.0,
+          "maximum": 360.0
+        },
+        "yaw_deg": {
+          "type": "number",
+          "minimum": -360.0,
+          "maximum": 360.0
+        },
+        "angular_rate_dps": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+            "y": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+            "z": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 }
+          }
+        }
+      }
+    },
+    "solar": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional solar array generation metrics. Must declare simulated provenance explicitly.",
+      "required": ["simulated", "power_w"],
+      "properties": {
+        "simulated": {
+          "type": "boolean",
+          "description": "Explicitly marks whether solar generation metrics are simulated."
+        },
+        "power_w": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 500.0
+        },
+        "current_a": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 50.0
+        },
+        "panel_voltage_v": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "illuminated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "comms": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional RF link quality metrics. Must declare simulated provenance explicitly.",
+      "required": ["simulated", "link_up"],
+      "properties": {
+        "simulated": {
+          "type": "boolean",
+          "description": "Explicitly marks whether RF link metrics are simulated."
+        },
+        "link_up": {
+          "type": "boolean"
+        },
+        "rssi_dbm": {
+          "type": "number",
+          "minimum": -160.0,
+          "maximum": 20.0
+        },
+        "snr_db": {
+          "type": "number",
+          "minimum": -40.0,
+          "maximum": 60.0
+        },
+        "bitrate_bps": {
+          "type": "number",
+          "minimum": 0.0
+        }
+      }
+    },
+    "alerts": {
+      "type": "array",
+      "description": "Optional active alerts associated with this telemetry frame.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "severity", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["INFO", "WARNING", "CRITICAL"]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Reserved namespace for arbitrary future fields without modifying the core contract."
+    }
+  }
+}
